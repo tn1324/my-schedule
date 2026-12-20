@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="ja" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="WeekFlow">
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+    <title>WeekFlow - 週間ルーティン＆習慣トラッカー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Hiragino Kaku Gothic ProN"', '"Hiragino Sans"', 'Meiryo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* iPhoneセーフエリア・タッチ最適化 */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            padding-top: var(--safe-top);
+            padding-bottom: calc(5.75rem + var(--safe-bottom));
+        }
+        /* iOS Safariで入力フォーカス時の自動ズームを防止 */
+        input, select, textarea {
+            font-size: 16px;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* チェックアニメーション */
+        @keyframes checkPop {
+            0% { transform: scale(0.82); }
+            50% { transform: scale(1.14); }
+            100% { transform: scale(1); }
+        }
+        .animate-check-pop {
+            animation: checkPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* ボトムシート */
+        @keyframes sheetSlideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-sheet-up {
+            animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        /* マトリクス左列固定の影 */
+        .sticky-col-shadow {
+            box-shadow: 6px 0 12px -8px rgba(15, 23, 42, 0.12);
+        }
+        .dark .sticky-col-shadow {
+            box-shadow: 6px 0 12px -8px rgba(0, 0, 0, 0.45);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 transition-colors duration-200 min-h-screen antialiased">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-zinc-800/80">
+        <div class="max-w-lg mx-auto px-3.5 pt-2.5 pb-2.5 space-y-2.5">
+            <!-- トップバー: ロゴ & アクション -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/20">
+                        <!-- Repeat / Flow Icon SVG -->
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-extrabold tracking-tight leading-none">WeekFlow</h1>
+                        <p class="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5">週間ルーティン＆習慣</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <!-- 今週のチェックをリセット -->
+                    <button id="btnResetWeek" type="button" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors active:scale-95" title="今週のチェックをリセット" aria-label="今週のチェックをリセット">
+                        <svg class="w-[19px] h-[19px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <!-- ダークモード切替 -->
+                    <button id="btnThemeToggle" type="button" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors active:scale-95" title="テーマ切り替え" aria-label="テーマ切り替え">
+                        <!-- 月アイコン (ライト時表示) -->
+                        <svg class="w-[19px] h-[19px] dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                        <!-- 太陽アイコン (ダーク時表示) -->
+                        <svg class="w-[19px] h-[19px] hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 週ナビゲーション -->
+            <div class="flex items-center justify-between bg-slate-100/90 dark:bg-zinc-800/80 p-1 rounded-2xl">
+                <button id="btnPrevWeek" type="button" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-700 transition-all active:scale-95" aria-label="前の週">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <span id="weekRangeLabel" class="text-sm sm:text-base font-bold tracking-tight">12/14 〜 12/20</span>
+                    <button id="btnThisWeek" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-700 text-indigo-600 dark:text-indigo-300 shadow-sm border border-slate-200/70 dark:border-zinc-600/70 transition-all active:scale-95">
+                        今週
+                    </button>
+                </div>
+
+                <button id="btnNextWeek" type="button" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-700 transition-all active:scale-95" aria-label="次の週">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 2つのビュー切替セグメントコントロール -->
+            <div class="grid grid-cols-2 p-1 bg-slate-100/90 dark:bg-zinc-800/80 rounded-2xl relative" role="tablist">
+                <button id="tabDayView" type="button" role="tab" aria-selected="true" class="min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition-all bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 shadow-sm">
+                    今日 / 曜日別
+                </button>
+                <button id="tabMatrixView" type="button" role="tab" aria-selected="false" class="min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200">
+                    週間一覧
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-lg mx-auto px-3.5 pt-3.5 space-y-3.5">
+
+        <!-- 週間サマリーヘッダーカード -->
+        <section class="bg-white dark:bg-zinc-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-zinc-800 shadow-sm flex items-center gap-3.5">
+            <!-- 円形プログレスリング -->
+            <div class="relative w-16 h-16 shrink-0">
+                <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" stroke-width="6" class="stroke-slate-100 dark:stroke-zinc-800 fill-none" />
+                    <circle id="weeklyRingProgress" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                        class="stroke-indigo-500 dark:stroke-indigo-400 fill-none transition-all duration-500 ease-out"
+                        stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span id="weeklyPercentText" class="text-sm font-extrabold tracking-tight">0%</span>
+                </div>
+            </div>
+
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <h2 class="text-xs font-bold text-slate-500 dark:text-zinc-400 tracking-wide">今週の達成率</h2>
+                    <span id="weeklyFractionBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                        0 / 0 完了
+                    </span>
+                </div>
+                <p id="weeklyEncouragement" class="text-sm font-bold text-slate-800 dark:text-zinc-100 truncate">
+                    今週もコツコツ積み上げよう
+                </p>
+                <div class="flex items-center gap-3 mt-1.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                    <span id="totalCountsText">ルーティン: <strong id="totalRoutineCount" class="text-slate-700 dark:text-zinc-200">0</strong>件 / 単発: <strong id="totalEventCount" class="text-slate-700 dark:text-zinc-200">0</strong>件</span>
+                    <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-zinc-600"></span>
+                    <span id="streakSummaryText">連続達成: 0日</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================
+             VIEW 1: 今日 / 曜日別
+             ============================ -->
+        <section id="dayViewContainer" class="space-y-4">
+            <!-- 横スクロール曜日セレクター -->
+            <div class="grid grid-cols-7 gap-1.5" id="weekdayStrip">
+                <!-- JSで 月〜日 を生成 -->
+            </div>
+
+            <!-- 選択日の進捗バー -->
+            <div class="bg-white dark:bg-zinc-900 rounded-2xl px-4 py-3 border border-slate-200/80 dark:border-zinc-800 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span id="selectedDayTitle" class="text-sm font-bold">日曜日</span>
+                        <span id="selectedDayDate" class="text-xs font-medium text-slate-400 dark:text-zinc-500">12/20</span>
+                    </div>
+                    <span id="dailyCountText" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0 / 0 完了</span>
+                </div>
+                <div class="w-full h-2 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div id="dailyProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-400 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 時間帯別ルーティンリスト (朝 / 昼 / 夜 / いつでも) -->
+            <div id="dayRoutinesList" class="space-y-4">
+                <!-- JSで生成 -->
+            </div>
+        </section>
+
+        <!-- ============================
+             VIEW 2: 週間一覧 (マトリクス)
+             ============================ -->
+        <section id="matrixViewContainer" class="hidden space-y-3">
+            <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+                    <h2 class="text-sm font-bold">週間マトリクス</h2>
+                    <span class="text-[11px] font-medium text-slate-500 dark:text-zinc-400">丸をタップして達成チェック</span>
+                </div>
+                <div class="overflow-x-auto no-scrollbar">
+                    <table class="w-full border-collapse min-w-[540px]" id="matrixTable">
+                        <!-- JSで生成 -->
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 text-[11px] text-slate-500 dark:text-zinc-400 pt-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded-full bg-indigo-500 text-white inline-flex items-center justify-center">
+                        <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    </span>
+                    <span>達成</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-zinc-600 inline-block"></span>
+                    <span>予定あり</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-zinc-700 inline-block"></span>
+                    <span>お休み</span>
+                </div>
+            </div>
+
+            <!-- 今週の単発予定リスト -->
+            <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <h2 class="text-sm font-bold">今週の単発予定</h2>
+                    </div>
+                    <span id="matrixEventsCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">0件</span>
+                </div>
+                <div id="matrixEventsList" class="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                    <!-- JSで生成 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フローティング「＋ 追加」ボタン -->
+    <div class="fixed bottom-0 inset-x-0 z-30 pointer-events-none px-4" style="padding-bottom: max(1rem, var(--safe-bottom));">
+        <div class="max-w-lg mx-auto flex justify-end">
+            <button id="btnAddRoutine" type="button" class="pointer-events-auto h-13 sm:h-14 px-5 sm:px-6 py-3 rounded-full bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-slate-900/20 dark:shadow-indigo-600/30 flex items-center gap-2 transition-all active:scale-95">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>追加</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ルーティン追加・編集ボトムシートモーダル -->
+    <div id="routineModal" class="fixed inset-0 z-50 hidden">
+        <div id="modalOverlay" class="absolute inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm animate-fade-in"></div>
+
+        <div class="absolute bottom-0 inset-x-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-zinc-800 max-h-[92vh] flex flex-col animate-sheet-up">
+            <!-- モバイル用ハンドル -->
+            <div class="flex justify-center pt-3 pb-1 sm:hidden">
+                <div class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-zinc-700"></div>
+            </div>
+
+            <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-zinc-800">
+                <h3 id="modalTitle" class="text-base font-extrabold">新しいルーティン</h3>
+                <button id="btnCloseModal" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors" aria-label="閉じる">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="routineForm" class="p-5 space-y-5 overflow-y-auto" style="padding-bottom: max(1.5rem, var(--safe-bottom));">
+                <input type="hidden" id="editRoutineId">
+                <input type="hidden" id="inputItemType" value="routine">
+
+                <!-- 種別切り替えセグメントコントロール -->
+                <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-zinc-800 rounded-2xl" role="tablist">
+                    <button type="button" id="typeBtnRoutine" data-type="routine" class="min-h-[40px] rounded-xl text-xs font-bold transition-all bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 shadow-sm">
+                        週間ルーティン（繰り返し）
+                    </button>
+                    <button type="button" id="typeBtnEvent" data-type="event" class="min-h-[40px] rounded-xl text-xs font-bold transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200">
+                        単発の予定（日付指定）
+                    </button>
+                </div>
+
+                <!-- タイトル名 -->
+                <div>
+                    <label for="inputName" id="labelInputName" class="block text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">ルーティン名 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="inputName" required placeholder="例：朝のストレッチ、英単語15分、ゴミ出し"
+                        class="w-full min-h-[46px] px-4 rounded-xl bg-slate-100 dark:bg-zinc-800 border-2 border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-900 outline-none text-base font-medium transition-all">
+                </div>
+                <!-- 曜日設定 (ルーティン用) -->
+                <div id="repeatDaysSection">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold text-slate-500 dark:text-zinc-400">繰り返す曜日</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="presetEveryDay" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">毎日</button>
+                            <button type="button" id="presetWeekdays" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">平日</button>
+                            <button type="button" id="presetWeekend" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">週末</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5" id="modalDayToggles">
+                        <!-- JSで 月〜日 ボタンを生成 -->
+                    </div>
+                    <p id="daysErrorMsg" class="text-xs text-rose-500 mt-1.5 hidden">曜日を少なくとも1つ選択してください。</p>
+                </div>
+
+                <!-- 日付指定 (単発予定用) -->
+                <div id="singleDateSection" class="hidden">
+                    <label for="inputDate" class="block text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">日付 <span class="text-rose-500">*</span></label>
+                    <input type="date" id="inputDate"
+                        class="w-full min-h-[46px] px-4 rounded-xl bg-slate-100 dark:bg-zinc-800 border-2 border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-900 outline-none text-base font-medium transition-all">
+                </div>
+                        <input type="hidden" id="inputSlot" value="morning">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="inputTime" class="block text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">目安の時刻（任意）</label>
+                        <input type="time" id="inputTime"
+                            class="w-full min-h-[46px] px-4 rounded-xl bg-slate-100 dark:bg-zinc-800 border-2 border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-900 outline-none text-base font-medium transition-all">
+                    </div>
+                </div>
+
+                <!-- 曜日設定 -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold text-slate-500 dark:text-zinc-400">繰り返す曜日</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="presetEveryDay" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">毎日</button>
+                            <button type="button" id="presetWeekdays" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">平日</button>
+                            <button type="button" id="presetWeekend" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-indigo-100 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 transition-colors">週末</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5" id="modalDayToggles">
+                        <!-- JSで 月〜日 ボタンを生成 -->
+                    </div>
+                    <p id="daysErrorMsg" class="text-xs text-rose-500 mt-1.5 hidden">曜日を少なくとも1つ選択してください。</p>
+                </div>
+
+                <!-- カラータグ -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-zinc-400 mb-2">カラータグ</label>
+                    <div class="flex items-center gap-2.5 flex-wrap" id="colorPicker">
+                        <!-- JSで生成 -->
+                    </div>
+                    <input type="hidden" id="inputColor" value="indigo">
+                </div>
+
+                <!-- メモ -->
+                <div>
+                    <label for="inputMemo" class="block text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">メモ（任意）</label>
+                    <textarea id="inputMemo" rows="2" placeholder="手順やコツ、意識したいことなど..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-zinc-800 border-2 border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-900 outline-none text-base transition-all resize-none"></textarea>
+                </div>
+
+                <!-- 保存・削除ボタン -->
+                <div class="flex items-center gap-2.5 pt-2">
+                    <button type="button" id="btnDeleteRoutine" class="hidden min-h-[48px] px-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors active:scale-95" aria-label="削除">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                    <button type="submit" class="flex-1 min-h-[48px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/25 transition-all active:scale-[0.98]">
+                        保存する
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- カスタム確認ダイアログ -->
+    <div id="confirmModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div id="confirmOverlay" class="absolute inset-0 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-xs bg-white dark:bg-zinc-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4">
+            <h3 id="confirmTitle" class="text-base font-extrabold text-center">確認</h3>
+            <p id="confirmMessage" class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 text-center leading-relaxed"></p>
+            <div class="flex gap-2">
+                <button id="btnConfirmCancel" type="button" class="flex-1 min-h-[44px] rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-xs sm:text-sm transition-colors">
+                    キャンセル
+                </button>
+                <button id="btnConfirmOk" type="button" class="flex-1 min-h-[44px] rounded-xl bg-rose-600 text-white font-bold text-xs sm:text-sm hover:bg-rose-700 transition-colors">
+                    実行する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-250">
+        <div class="bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="toastMessage">保存しました</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 定数定義
+         */
+        const STORAGE_KEY = 'weekflow_data_v1';
+        const THEME_KEY = 'weekflow_theme_v1';
+        const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
+        const WEEKDAYS_FULL = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'];
+
+        const TIME_SLOTS = {
+            morning: { label: '朝' },
+            afternoon: { label: '昼' },
+            evening: { label: '夜' },
+            anytime: { label: 'いつでも' }
+        };
+
+        const COLORS = {
+            indigo: { id: 'indigo', label: 'インディゴ', dot: 'bg-indigo-500', bg: 'bg-indigo-50 dark:bg-indigo-500/15', text: 'text-indigo-700 dark:text-indigo-300', ring: 'ring-indigo-500' },
+            emerald: { id: 'emerald', label: 'エメラルド', dot: 'bg-emerald-500', bg: 'bg-emerald-50 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300', ring: 'ring-emerald-500' },
+            amber: { id: 'amber', label: 'アンバー', dot: 'bg-amber-500', bg: 'bg-amber-50 dark:bg-amber-500/15', text: 'text-amber-700 dark:text-amber-300', ring: 'ring-amber-500' },
+            sky: { id: 'sky', label: 'スカイ', dot: 'bg-sky-500', bg: 'bg-sky-50 dark:bg-sky-500/15', text: 'text-sky-700 dark:text-sky-300', ring: 'ring-sky-500' },
+            violet: { id: 'violet', label: 'バイオレット', dot: 'bg-violet-500', bg: 'bg-violet-50 dark:bg-violet-500/15', text: 'text-violet-700 dark:text-violet-300', ring: 'ring-violet-500' },
+            rose: { id: 'rose', label: 'ローズ', dot: 'bg-rose-500', bg: 'bg-rose-50 dark:bg-rose-500/15', text: 'text-rose-700 dark:text-rose-300', ring: 'ring-rose-500' }
+        };
+
+        /**
+         * 初回訪問時のスターター週間ルーティン
+         */
+        function getStarterRoutines() {
+            return [
+                {
+                    id: 'r_stretch',
+                    name: '朝のストレッチ',
+                    slot: 'morning',
+                    time: '07:15',
+                    days: [0, 1, 2, 3, 4, 5, 6],
+                    color: 'emerald',
+                    memo: '肩と背中を中心に5分間'
+                },
+                {
+                    id: 'r_english',
+                    name: '英単語・リスニング',
+                    slot: 'morning',
+                    time: '08:00',
+                    days: [0, 1, 2, 3, 4],
+                    color: 'indigo',
+                    memo: '通勤・通学中に15分'
+                },
+                {
+                    id: 'r_walk',
+                    name: '昼の散歩・リフレッシュ',
+                    slot: 'afternoon',
+                    time: '12:30',
+                    days: [0, 1, 2, 3, 4],
+                    color: 'amber',
+                    memo: '外に出て日光を浴びる'
+                },
+                {
+                    id: 'r_read',
+                    name: '読書（20ページ）',
+                    slot: 'evening',
+                    time: '21:30',
+                    days: [0, 1, 2, 3, 4, 5, 6],
+                    color: 'violet',
+                    memo: '寝る前のスマホの代わりに'
+                }
+            ];
+        }
+
+        /**
+         * 初回訪問時のスターター単発予定
+         */
+        function getStarterEvents() {
+            const monday = getMondayOfWeek(new Date());
+            const wedISO = toISODate(addDays(monday, 2));
+            const friISO = toISODate(addDays(monday, 4));
+            return [
+                {
+                    id: 'evt_dentist',
+                    name: '歯医者の定期検診',
+                    slot: 'afternoon',
+                    time: '14:30',
+                    date: wedISO,
+                    color: 'sky',
+                    memo: '診察券とマイナ保険証を持参'
+                },
+                {
+                    id: 'evt_dinner',
+                    name: '友人とディナー',
+                    slot: 'evening',
+                    time: '19:00',
+                    date: friISO,
+                    color: 'rose',
+                    memo: '駅前イタリアンを予約済み'
+                }
+            ];
+        }
+
+        /**
+         * 日付・週ユーティリティ (月曜始まり: 0=月 ... 6=日)
+         */
+        function getDayIndexMonFirst(date) {
+            const d = date.getDay(); // 0=日, 1=月 ... 6=土
+            return d === 0 ? 6 : d - 1;
+        }
+
+        function getMondayOfWeek(date) {
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            const diff = getDayIndexMonFirst(d);
+            d.setDate(d.getDate() - diff);
+            return d;
+        }
+
+        function toISODate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseISODate(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDays(date, days) {
+            const res = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            res.setDate(res.getDate() + days);
+            return res;
+        }
+
+        function formatMD(date) {
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        }
+
+        /**
+         * アプリ状態
+         */
+        const todayDate = new Date();
+        let state = {
+            activeView: 'day', // 'day' | 'matrix'
+            weekStartISO: toISODate(getMondayOfWeek(todayDate)),
+            selectedDayIdx: getDayIndexMonFirst(todayDate), // 0〜6
+            routines: [],
+            events: [], // 単発の予定: { id, name, slot, time, date: 'YYYY-MM-DD', color, memo }
+            history: {}, // { 'YYYY-MM-DD(monday)': { [id]: { 0: true, 2: true } } }
+            modalDays: [0, 1, 2, 3, 4, 5, 6],
+            confirmCallback: null
+        };
+
+        /**
+         * 初期化
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadData();
+            bindEvents();
+            renderColorPicker();
+            renderModalDayToggles();
+            renderAll();
+        });
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.routines = Array.isArray(parsed.routines) ? parsed.routines : [];
+                    state.events = Array.isArray(parsed.events) ? parsed.events : [];
+                    state.history = parsed.history && typeof parsed.history === 'object' ? parsed.history : {};
+                } else {
+                    state.routines = getStarterRoutines();
+                    state.events = getStarterEvents();
+                    state.history = {};
+                    saveData();
+                }
+            } catch (e) {
+                console.error('データ読み込みエラー:', e);
+                state.routines = getStarterRoutines();
+                state.events = getStarterEvents();
+                state.history = {};
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    routines: state.routines,
+                    events: state.events,
+                    history: state.history
+                }));
+            } catch (e) {
+                console.error('データ保存エラー:', e);
+            }
+        }
+
+        function isCompleted(weekKey, routineId, dayIdx) {
+            return Boolean(state.history?.[weekKey]?.[routineId]?.[dayIdx]);
+        }
+
+        function toggleCompletion(routineId, dayIdx) {
+            const wk = state.weekStartISO;
+            if (!state.history[wk]) state.history[wk] = {};
+            if (!state.history[wk][routineId]) state.history[wk][routineId] = {};
+
+            const nextVal = !state.history[wk][routineId][dayIdx];
+            if (nextVal) {
+                state.history[wk][routineId][dayIdx] = true;
+            } else {
+                delete state.history[wk][routineId][dayIdx];
+            }
+            saveData();
+            renderAll();
+        }
+
+        function generateId() {
+            return 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        }
+
+        /**
+         * イベントバインド
+         */
+        function bindEvents() {
+            document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+
+            // 週移動
+            document.getElementById('btnPrevWeek').addEventListener('click', () => {
+                const monday = parseISODate(state.weekStartISO);
+                state.weekStartISO = toISODate(addDays(monday, -7));
+                renderAll();
+            });
+            document.getElementById('btnNextWeek').addEventListener('click', () => {
+                const monday = parseISODate(state.weekStartISO);
+                state.weekStartISO = toISODate(addDays(monday, 7));
+                renderAll();
+            });
+            document.getElementById('btnThisWeek').addEventListener('click', () => {
+                const now = new Date();
+                state.weekStartISO = toISODate(getMondayOfWeek(now));
+                state.selectedDayIdx = getDayIndexMonFirst(now);
+                renderAll();
+            });
+
+            // ビュー切替
+            document.getElementById('tabDayView').addEventListener('click', () => switchView('day'));
+            document.getElementById('tabMatrixView').addEventListener('click', () => switchView('matrix'));
+
+            // 今週のチェックリセット
+            document.getElementById('btnResetWeek').addEventListener('click', () => {
+                openConfirm(
+                    '今週のチェックをリセット',
+                    `${document.getElementById('weekRangeLabel').textContent} の達成チェックをすべて未完了に戻しますか？（ルーティン自体は削除されません）`,
+                    () => {
+                        delete state.history[state.weekStartISO];
+                        saveData();
+                        renderAll();
+                        showToast('今週のチェックをリセットしました');
+                    }
+                );
+            });
+
+            // モーダル
+            document.getElementById('btnAddRoutine').addEventListener('click', () => openModal());
+            document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+            document.getElementById('modalOverlay').addEventListener('click', closeModal);
+            document.getElementById('routineForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('btnDeleteRoutine').addEventListener('click', handleDeleteRoutine);
+
+            // 時間帯ボタン
+            document.querySelectorAll('.slot-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('inputSlot').value = btn.dataset.slot;
+                    updateSlotButtonsUI();
+                });
+            });
+
+            // 種別切り替え（週間ルーティン / 単発の予定）
+            document.getElementById('typeBtnRoutine').addEventListener('click', () => setModalItemType('routine'));
+            document.getElementById('typeBtnEvent').addEventListener('click', () => setModalItemType('event'));
+
+            // 曜日プリセット
+            document.getElementById('presetEveryDay').addEventListener('click', () => {
+                state.modalDays = [0, 1, 2, 3, 4, 5, 6];
+                renderModalDayToggles();
+            });
+            document.getElementById('presetWeekdays').addEventListener('click', () => {
+                state.modalDays = [0, 1, 2, 3, 4];
+                renderModalDayToggles();
+            });
+            document.getElementById('presetWeekend').addEventListener('click', () => {
+                state.modalDays = [5, 6];
+                renderModalDayToggles();
+            });
+
+            // 確認ダイアログ
+            document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+            document.getElementById('confirmOverlay').addEventListener('click', closeConfirm);
+            document.getElementById('btnConfirmOk').addEventListener('click', () => {
+                if (typeof state.confirmCallback === 'function') state.confirmCallback();
+                closeConfirm();
+            });
+        }
+
+        function switchView(view) {
+            state.activeView = view;
+            const dayTab = document.getElementById('tabDayView');
+            const matTab = document.getElementById('tabMatrixView');
+            const dayContainer = document.getElementById('dayViewContainer');
+            const matContainer = document.getElementById('matrixViewContainer');
+
+            const activeCls = ['bg-white', 'dark:bg-zinc-900', 'text-slate-900', 'dark:text-zinc-100', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-zinc-400'];
+
+            if (view === 'day') {
+                dayTab.setAttribute('aria-selected', 'true');
+                matTab.setAttribute('aria-selected', 'false');
+                dayTab.classList.add(...activeCls);
+                dayTab.classList.remove(...inactiveCls);
+                matTab.classList.remove(...activeCls);
+                matTab.classList.add(...inactiveCls);
+                dayContainer.classList.remove('hidden');
+                matContainer.classList.add('hidden');
+            } else {
+                matTab.setAttribute('aria-selected', 'true');
+                dayTab.setAttribute('aria-selected', 'false');
+                matTab.classList.add(...activeCls);
+                matTab.classList.remove(...inactiveCls);
+                dayTab.classList.remove(...activeCls);
+                dayTab.classList.add(...inactiveCls);
+                matContainer.classList.remove('hidden');
+                dayContainer.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        /**
+         * 全体描画
+         */
+        function renderAll() {
+            const monday = parseISODate(state.weekStartISO);
+            const sunday = addDays(monday, 6);
+            document.getElementById('weekRangeLabel').textContent = `${formatMD(monday)} 〜 ${formatMD(sunday)}`;
+
+            renderSummary();
+            if (state.activeView === 'day') {
+                renderWeekdayStrip(monday);
+                renderDayView(monday);
+            } else {
+                renderMatrixView(monday);
+            }
+        }
+
+        /**
+         * 週間サマリー計算・描画
+         */
+        function renderSummary() {
+            const monday = parseISODate(state.weekStartISO);
+            const weekDates = WEEKDAYS.map((_, i) => toISODate(addDays(monday, i)));
+
+            let totalScheduled = 0;
+            let totalDone = 0;
+            let weekEventCount = 0;
+
+            state.routines.forEach(r => {
+                totalScheduled += r.days.length;
+                r.days.forEach(dayIdx => {
+                    if (isCompleted(state.weekStartISO, r.id, dayIdx)) {
+                        totalDone++;
+                    }
+                });
+            });
+
+            // 今週に含まれる単発の予定も集計に含める
+            state.events.forEach(ev => {
+                const dayIdx = weekDates.indexOf(ev.date);
+                if (dayIdx !== -1) {
+                    weekEventCount++;
+                    totalScheduled++;
+                    if (isCompleted(state.weekStartISO, ev.id, dayIdx)) {
+                        totalDone++;
+                    }
+                }
+            });
+
+            const percent = totalScheduled === 0 ? 0 : Math.round((totalDone / totalScheduled) * 100);
+            const circumference = 2 * Math.PI * 26; // r=26 => 163.36
+            const offset = circumference - (percent / 100) * circumference;
+
+            document.getElementById('weeklyRingProgress').style.strokeDashoffset = offset.toFixed(2);
+            document.getElementById('weeklyPercentText').textContent = `${percent}%`;
+            document.getElementById('weeklyFractionBadge').textContent = `${totalDone} / ${totalScheduled} 完了`;
+            document.getElementById('totalRoutineCount').textContent = state.routines.length;
+            document.getElementById('totalEventCount').textContent = weekEventCount;
+
+            // 簡易連続記録（今週の今日以前で1つ以上達成している連続日数）
+            let streak = 0;
+            const todayMonISO = toISODate(getMondayOfWeek(new Date()));
+            const checkEndDay = state.weekStartISO === todayMonISO ? getDayIndexMonFirst(new Date()) : 6;
+            for (let d = checkEndDay; d >= 0; d--) {
+                const dateISO = weekDates[d];
+                const dayRoutines = state.routines.filter(r => r.days.includes(d));
+                const dayEvents = state.events.filter(ev => ev.date === dateISO);
+                const doneAny = dayRoutines.some(r => isCompleted(state.weekStartISO, r.id, d))
+                    || dayEvents.some(ev => isCompleted(state.weekStartISO, ev.id, d));
+                if (doneAny) streak++;
+                else break;
+            }
+            document.getElementById('streakSummaryText').textContent = `連続記録: ${streak}日`;
+
+            const msgEl = document.getElementById('weeklyEncouragement');
+            if (totalScheduled === 0) msgEl.textContent = '右下の「＋追加」から習慣や予定を登録しましょう';
+            else if (percent === 100) msgEl.textContent = 'パーフェクト！素晴らしい1週間です';
+            else if (percent >= 70) msgEl.textContent = 'とても順調！この調子で続けよう';
+            else if (percent >= 40) msgEl.textContent = 'いいペースで習慣化できています';
+            else msgEl.textContent = '今週もコツコツ積み上げよう';
+        }
+
+        /**
+         * 曜日セレクター描画
+         */
+        function renderWeekdayStrip(monday) {
+            const container = document.getElementById('weekdayStrip');
+            const todayISO = toISODate(new Date());
+
+            container.innerHTML = WEEKDAYS.map((label, idx) => {
+                const dateObj = addDays(monday, idx);
+                const dateISO = toISODate(dateObj);
+                const isToday = dateISO === todayISO;
+                const isSelected = state.selectedDayIdx === idx;
+
+                const dayRoutines = state.routines.filter(r => r.days.includes(idx));
+                const dayEvents = state.events.filter(ev => ev.date === dateISO);
+                const totalCount = dayRoutines.length + dayEvents.length;
+                const doneCount = dayRoutines.filter(r => isCompleted(state.weekStartISO, r.id, idx)).length
+                    + dayEvents.filter(ev => isCompleted(state.weekStartISO, ev.id, idx)).length;
+                const allDone = totalCount > 0 && doneCount === totalCount;
+                const hasEvent = dayEvents.length > 0;
+
+                let btnClass = 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200/80 dark:border-zinc-800';
+                if (isSelected) {
+                    btnClass = 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/25';
+                } else if (isToday) {
+                    btnClass = 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+                }
+
+                const dotHtml = totalCount === 0
+                    ? '<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>'
+                    : allDone
+                        ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}"></span>`
+                        : doneCount > 0
+                            ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white/80' : 'bg-indigo-500'}"></span>`
+                            : `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white/40' : 'bg-slate-300 dark:bg-zinc-600'}"></span>`;
+
+                const eventDotHtml = hasEvent
+                    ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-amber-500'}" title="単発予定あり"></span>`
+                    : '';
+
+                return `
+                    <button type="button" data-day="${idx}" class="day-strip-btn min-h-[64px] rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${btnClass}">
+                        <span class="text-[11px] font-bold ${!isSelected && idx === 5 ? 'text-sky-600 dark:text-sky-400' : ''} ${!isSelected && idx === 6 ? 'text-rose-500 dark:text-rose-400' : ''}">${label}</span>
+                        <span class="text-sm font-extrabold leading-none">${dateObj.getDate()}</span>
+                        <div class="flex items-center justify-center gap-1 h-1.5">
+                            ${dotHtml}
+                            ${eventDotHtml}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.day-strip-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedDayIdx = Number(btn.dataset.day);
+                    renderWeekdayStrip(monday);
+                    renderDayView(monday);
+                });
+            });
+        }
+
+        /**
+         * 時間帯アイコンSVG
+         */
+        function getSlotIconSvg(slot) {
+            if (slot === 'morning') {
+                return `<svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`;
+            }
+            if (slot === 'afternoon') {
+                return `<svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+            }
+            if (slot === 'evening') {
+                return `<svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`;
+            }
+            return `<svg class="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>`;
+        }
+
+        /**
+         * 繰り返しラベル生成
+         */
+        function formatRepeatBadge(days) {
+            if (days.length === 7) return '毎日';
+            const sorted = [...days].sort((a, b) => a - b).join(',');
+            if (sorted === '0,1,2,3,4') return '平日';
+            if (sorted === '5,6') return '週末';
+            return [...days].sort((a, b) => a - b).map(d => WEEKDAYS[d]).join('・');
+        }
+
+        /**
+         * 今日 / 曜日別 ビュー描画
+         */
+        function renderDayView(monday) {
+            const idx = state.selectedDayIdx;
+            const dateObj = addDays(monday, idx);
+            const dateISO = toISODate(dateObj);
+            document.getElementById('selectedDayTitle').textContent = WEEKDAYS_FULL[idx];
+            document.getElementById('selectedDayDate').textContent = formatMD(dateObj);
+
+            const scheduledRoutines = state.routines
+                .filter(r => r.days.includes(idx))
+                .map(r => ({ ...r, itemType: 'routine' }));
+
+            const scheduledEvents = state.events
+                .filter(ev => ev.date === dateISO)
+                .map(ev => ({ ...ev, itemType: 'event' }));
+
+            const scheduled = [...scheduledRoutines, ...scheduledEvents]
+                .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+            const doneCount = scheduled.filter(r => isCompleted(state.weekStartISO, r.id, idx)).length;
+            const pct = scheduled.length === 0 ? 0 : Math.round((doneCount / scheduled.length) * 100);
+
+            document.getElementById('dailyCountText').textContent = `${doneCount} / ${scheduled.length} 完了`;
+            document.getElementById('dailyProgressBar').style.width = `${pct}%`;
+
+            const container = document.getElementById('dayRoutinesList');
+            if (scheduled.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-700 p-8 text-center">
+                        <p class="text-sm font-bold text-slate-600 dark:text-zinc-300 mb-1">この日のルーティン・予定はありません</p>
+                        <p class="text-xs text-slate-400 dark:text-zinc-500">右下の「＋追加」から習慣や単発の予定を登録できます</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const slotOrder = ['morning', 'afternoon', 'evening', 'anytime'];
+            let html = '';
+
+            slotOrder.forEach(slotKey => {
+                const items = scheduled.filter(r => r.slot === slotKey);
+                if (items.length === 0) return;
+
+                const slotInfo = TIME_SLOTS[slotKey];
+                html += `
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-1.5 px-1">
+                            ${getSlotIconSvg(slotKey)}
+                            <h3 class="text-xs font-extrabold text-slate-500 dark:text-zinc-400 tracking-wide">${slotInfo.label}</h3>
+                            <span class="text-[11px] font-semibold text-slate-400 dark:text-zinc-500">(${items.length})</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${items.map(r => {
+                                const done = isCompleted(state.weekStartISO, r.id, idx);
+                                const c = COLORS[r.color] || COLORS.indigo;
+                                const isEvent = r.itemType === 'event';
+                                const cardBorder = isEvent
+                                    ? 'border-amber-200/90 dark:border-amber-500/30 bg-amber-50/30 dark:bg-amber-950/15'
+                                    : 'border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900';
+
+                                const badgeHtml = isEvent
+                                    ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                            <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                            単発
+                                       </span>`
+                                    : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${c.bg} ${c.text}">${formatRepeatBadge(r.days)}</span>`;
+
+                                return `
+                                    <div class="routine-card group rounded-2xl border p-3.5 shadow-sm flex items-center gap-3 transition-all ${cardBorder} ${done ? 'opacity-65' : ''}">
+                                        <!-- チェックボタン -->
+                                        <button type="button" data-toggle-id="${r.id}" class="btn-check shrink-0 w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-90 ${done ? `${c.dot} text-white animate-check-pop shadow-sm` : 'bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-transparent border-2 border-slate-200 dark:border-zinc-700'}" aria-label="${escapeHtml(r.name)}を${done ? '未完了にする' : '完了にする'}">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        </button>
+
+                                        <!-- 本文（タップで編集） -->
+                                        <button type="button" data-edit-id="${r.id}" data-edit-type="${r.itemType}" class="btn-edit flex-1 min-w-0 text-left py-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2 h-2 rounded-full shrink-0 ${c.dot}"></span>
+                                                <span class="text-sm font-bold truncate ${done ? 'line-through text-slate-400 dark:text-zinc-500' : 'text-slate-900 dark:text-zinc-100'}">${escapeHtml(r.name)}</span>
+                                            </div>
+                                            <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                                ${r.time ? `<span class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">${r.time}</span>` : ''}
+                                                ${badgeHtml}
+                                                ${r.memo ? `<span class="text-[11px] text-slate-400 dark:text-zinc-500 truncate max-w-[160px]">${escapeHtml(r.memo)}</span>` : ''}
+                                            </div>
+                                        </button>
+
+                                        <!-- 編集アイコン -->
+                                        <button type="button" data-edit-id="${r.id}" data-edit-type="${r.itemType}" class="btn-edit w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 dark:text-zinc-600 hover:text-slate-500 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors" aria-label="編集">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            container.querySelectorAll('.btn-check').forEach(btn => {
+                btn.addEventListener('click', () => toggleCompletion(btn.dataset.toggleId, idx));
+            });
+            container.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.dataset.editType;
+                    const id = btn.dataset.editId;
+                    if (type === 'event') {
+                        const target = state.events.find(ev => ev.id === id);
+                        if (target) openModal(target, 'event');
+                    } else {
+                        const target = state.routines.find(r => r.id === id);
+                        if (target) openModal(target, 'routine');
+                    }
+                });
+            });
+        }
+
+        /**
+         * 週間一覧マトリクスビュー描画
+         */
+        function renderMatrixView(monday) {
+            const table = document.getElementById('matrixTable');
+            if (state.routines.length === 0) {
+                table.innerHTML = `
+                    <tr>
+                        <td class="p-8 text-center text-sm text-slate-500 dark:text-zinc-400">
+                            ルーティンが登録されていません。右下の「＋追加」から作成しましょう。
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const todayISO = toISODate(new Date());
+
+            // ヘッダー行
+            let thead = `
+                <thead>
+                    <tr class="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-800/40">
+                        <th class="sticky left-0 z-10 bg-slate-50/95 dark:bg-zinc-900/95 backdrop-blur-sm sticky-col-shadow text-left px-3.5 py-2.5 text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-[165px]">
+                            ルーティン
+                        </th>
+                        ${WEEKDAYS.map((day, idx) => {
+                            const dObj = addDays(monday, idx);
+                            const isToday = toISODate(dObj) === todayISO;
+                            return `
+                                <th class="py-2 px-1 text-center min-w-[44px]">
+                                    <div class="text-[11px] font-bold ${isToday ? 'text-indigo-600 dark:text-indigo-400' : idx === 5 ? 'text-sky-600 dark:text-sky-400' : idx === 6 ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-zinc-400'}">${day}</div>
+                                    <div class="text-[10px] font-semibold mt-0.5 ${isToday ? 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white' : 'text-slate-400 dark:text-zinc-500'}">${dObj.getDate()}</div>
+                                </th>
+                            `;
+                        }).join('')}
+                        <th class="px-3 py-2 text-center text-[11px] font-bold text-slate-500 dark:text-zinc-400 whitespace-nowrap">達成</th>
+                    </tr>
+                </thead>
+            `;
+
+            // ボディ行
+            let tbody = '<tbody>';
+            state.routines.forEach(r => {
+                const c = COLORS[r.color] || COLORS.indigo;
+                const doneCount = r.days.filter(d => isCompleted(state.weekStartISO, r.id, d)).length;
+                const totalDays = r.days.length;
+                const allDone = totalDays > 0 && doneCount === totalDays;
+
+                tbody += `
+                    <tr class="border-b border-slate-100/80 dark:border-zinc-800/70 last:border-b-0">
+                        <td class="sticky left-0 z-10 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm sticky-col-shadow px-3.5 py-3">
+                            <button type="button" data-edit-id="${r.id}" class="matrix-edit-btn text-left w-full">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full shrink-0 ${c.dot}"></span>
+                                    <span class="text-xs font-bold text-slate-800 dark:text-zinc-100 truncate max-w-[130px]">${escapeHtml(r.name)}</span>
+                                </div>
+                                <div class="text-[10px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5 pl-3.5">
+                                    ${TIME_SLOTS[r.slot].label}${r.time ? ` · ${r.time}` : ''}
+                                </div>
+                            </button>
+                        </td>
+                        ${WEEKDAYS.map((_, dayIdx) => {
+                            const scheduled = r.days.includes(dayIdx);
+                            if (!scheduled) {
+                                return `<td class="text-center py-2"><span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-zinc-700"></span></td>`;
+                            }
+                            const done = isCompleted(state.weekStartISO, r.id, dayIdx);
+                            return `
+                                <td class="text-center py-2 px-1">
+                                    <button type="button" data-rid="${r.id}" data-day="${dayIdx}" class="matrix-cell-btn w-9 h-9 mx-auto rounded-full flex items-center justify-center transition-all active:scale-90 ${done ? `${c.dot} text-white shadow-sm animate-check-pop` : 'border-2 border-slate-200 dark:border-zinc-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-transparent'}" aria-label="${escapeHtml(r.name)} ${WEEKDAYS[dayIdx]}曜日">
+                                        ${done ? '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                                    </button>
+                                </td>
+                            `;
+                        }).join('')}
+                        <td class="text-center px-3 py-2 whitespace-nowrap">
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${allDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'}">
+                                ${doneCount}/${totalDays}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody += '</tbody>';
+
+            table.innerHTML = thead + tbody;
+
+            table.querySelectorAll('.matrix-cell-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    toggleCompletion(btn.dataset.rid, Number(btn.dataset.day));
+                });
+            });
+            table.querySelectorAll('.matrix-edit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = state.routines.find(r => r.id === btn.dataset.editId);
+                    if (target) openModal(target, 'routine');
+                });
+            });
+
+            renderMatrixEventsList(monday);
+        }
+
+        /**
+         * 週間一覧ビュー内の「今週の単発予定」リスト描画
+         */
+        function renderMatrixEventsList(monday) {
+            const listEl = document.getElementById('matrixEventsList');
+            const countEl = document.getElementById('matrixEventsCount');
+            const weekDates = WEEKDAYS.map((_, i) => toISODate(addDays(monday, i)));
+
+            const weekEvents = state.events
+                .map(ev => ({ ...ev, dayIdx: weekDates.indexOf(ev.date) }))
+                .filter(ev => ev.dayIdx !== -1)
+                .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+            countEl.textContent = `${weekEvents.length}件`;
+
+            if (weekEvents.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-6 text-center text-xs text-slate-400 dark:text-zinc-500">
+                        今週の単発予定はありません
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = weekEvents.map(ev => {
+                const done = isCompleted(state.weekStartISO, ev.id, ev.dayIdx);
+                const c = COLORS[ev.color] || COLORS.indigo;
+                const dObj = parseISODate(ev.date);
+                return `
+                    <div class="px-4 py-3 flex items-center gap-3 ${done ? 'opacity-65' : ''}">
+                        <button type="button" data-eid="${ev.id}" data-day="${ev.dayIdx}" class="matrix-evt-check shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90 ${done ? `${c.dot} text-white shadow-sm animate-check-pop` : 'bg-slate-100 dark:bg-zinc-800 border-2 border-slate-200 dark:border-zinc-700 text-transparent'}" aria-label="${escapeHtml(ev.name)}を達成切り替え">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                        <button type="button" data-eid="${ev.id}" class="matrix-evt-edit flex-1 min-w-0 text-left">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full shrink-0 ${c.dot}"></span>
+                                <span class="text-sm font-bold truncate ${done ? 'line-through text-slate-400 dark:text-zinc-500' : 'text-slate-900 dark:text-zinc-100'}">${escapeHtml(ev.name)}</span>
+                            </div>
+                            <div class="text-[11px] font-medium text-slate-500 dark:text-zinc-400 mt-0.5 pl-4">
+                                ${formatMD(dObj)} (${WEEKDAYS[ev.dayIdx]})${ev.time ? ` · ${ev.time}` : ` · ${TIME_SLOTS[ev.slot].label}`}
+                            </div>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('.matrix-evt-check').forEach(btn => {
+                btn.addEventListener('click', () => toggleCompletion(btn.dataset.eid, Number(btn.dataset.day)));
+            });
+            listEl.querySelectorAll('.matrix-evt-edit').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = state.events.find(ev => ev.id === btn.dataset.eid);
+                    if (target) openModal(target, 'event');
+                });
+            });
+        }
+
+        /**
+         * モーダル関連
+         */
+        function setModalItemType(type) {
+            document.getElementById('inputItemType').value = type;
+            const btnRoutine = document.getElementById('typeBtnRoutine');
+            const btnEvent = document.getElementById('typeBtnEvent');
+            const repeatSec = document.getElementById('repeatDaysSection');
+            const dateSec = document.getElementById('singleDateSection');
+            const nameLabel = document.getElementById('labelInputName');
+            const nameInput = document.getElementById('inputName');
+
+            const activeCls = ['bg-white', 'dark:bg-zinc-900', 'text-slate-900', 'dark:text-zinc-100', 'shadow-sm'];
+            const inactiveCls = ['text-slate-500', 'dark:text-zinc-400'];
+
+            if (type === 'event') {
+                btnEvent.classList.add(...activeCls);
+                btnEvent.classList.remove(...inactiveCls);
+                btnRoutine.classList.remove(...activeCls);
+                btnRoutine.classList.add(...inactiveCls);
+                repeatSec.classList.add('hidden');
+                dateSec.classList.remove('hidden');
+                nameLabel.innerHTML = '予定のタイトル <span class="text-rose-500">*</span>';
+                nameInput.placeholder = '例：歯医者、友人とディナー、美容院';
+            } else {
+                btnRoutine.classList.add(...activeCls);
+                btnRoutine.classList.remove(...inactiveCls);
+                btnEvent.classList.remove(...activeCls);
+                btnEvent.classList.add(...inactiveCls);
+                dateSec.classList.add('hidden');
+                repeatSec.classList.remove('hidden');
+                nameLabel.innerHTML = 'ルーティン名 <span class="text-rose-500">*</span>';
+                nameInput.placeholder = '例：朝のストレッチ、英単語15分、ゴミ出し';
+            }
+        }
+
+        function openModal(item = null, itemType = 'routine') {
+            const modal = document.getElementById('routineModal');
+            document.getElementById('daysErrorMsg').classList.add('hidden');
+
+            const monday = parseISODate(state.weekStartISO);
+            const selectedDateISO = toISODate(addDays(monday, state.selectedDayIdx));
+
+            if (item) {
+                setModalItemType(itemType);
+                document.getElementById('modalTitle').textContent = itemType === 'event' ? '単発の予定を編集' : 'ルーティンを編集';
+                document.getElementById('editRoutineId').value = item.id;
+                document.getElementById('inputName').value = item.name;
+                document.getElementById('inputSlot').value = item.slot || 'morning';
+                document.getElementById('inputTime').value = item.time || '';
+                document.getElementById('inputColor').value = item.color || 'indigo';
+                document.getElementById('inputMemo').value = item.memo || '';
+                if (itemType === 'event') {
+                    document.getElementById('inputDate').value = item.date || selectedDateISO;
+                } else {
+                    state.modalDays = [...item.days];
+                }
+                document.getElementById('btnDeleteRoutine').classList.remove('hidden');
+            } else {
+                setModalItemType(itemType);
+                document.getElementById('modalTitle').textContent = '新しいルーティン / 予定';
+                document.getElementById('editRoutineId').value = '';
+                document.getElementById('inputName').value = '';
+                document.getElementById('inputSlot').value = 'morning';
+                document.getElementById('inputTime').value = '';
+                document.getElementById('inputColor').value = 'indigo';
+                document.getElementById('inputMemo').value = '';
+                document.getElementById('inputDate').value = selectedDateISO;
+                state.modalDays = [0, 1, 2, 3, 4, 5, 6];
+                document.getElementById('btnDeleteRoutine').classList.add('hidden');
+            }
+
+            updateSlotButtonsUI();
+            renderModalDayToggles();
+            renderColorPicker();
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('routineModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('inputItemType').value;
+            const id = document.getElementById('editRoutineId').value;
+
+            const basePayload = {
+                name: document.getElementById('inputName').value.trim(),
+                slot: document.getElementById('inputSlot').value,
+                time: document.getElementById('inputTime').value,
+                color: document.getElementById('inputColor').value,
+                memo: document.getElementById('inputMemo').value.trim()
+            };
+
+            if (type === 'event') {
+                const dateVal = document.getElementById('inputDate').value;
+                if (!dateVal) return;
+
+                const eventPayload = { ...basePayload, date: dateVal };
+                if (id) {
+                    const idx = state.events.findIndex(ev => ev.id === id);
+                    if (idx !== -1) {
+                        Object.assign(state.events[idx], eventPayload);
+                    } else {
+                        // ルーティンから単発予定へ変更された場合
+                        state.routines = state.routines.filter(r => r.id !== id);
+                        state.events.push({ id, ...eventPayload });
+                    }
+                    showToast('単発の予定を更新しました');
+                } else {
+                    state.events.push({ id: 'e_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...eventPayload });
+                    showToast('単発の予定を追加しました');
+                }
+            } else {
+                if (state.modalDays.length === 0) {
+                    document.getElementById('daysErrorMsg').classList.remove('hidden');
+                    return;
+                }
+                const routinePayload = { ...basePayload, days: [...state.modalDays].sort((a, b) => a - b) };
+                if (id) {
+                    const idx = state.routines.findIndex(r => r.id === id);
+                    if (idx !== -1) {
+                        Object.assign(state.routines[idx], routinePayload);
+                    } else {
+                        // 単発予定からルーティンへ変更された場合
+                        state.events = state.events.filter(ev => ev.id !== id);
+                        state.routines.push({ id, ...routinePayload });
+                    }
+                    showToast('ルーティンを更新しました');
+                } else {
+                    state.routines.push({ id: generateId(), ...routinePayload });
+                    showToast('ルーティンを追加しました');
+                }
+            }
+
+            saveData();
+            closeModal();
+            renderAll();
+        }
+
+        function handleDeleteRoutine() {
+            const id = document.getElementById('editRoutineId').value;
+            const type = document.getElementById('inputItemType').value;
+            if (!id) return;
+
+            if (type === 'event') {
+                openConfirm('単発の予定を削除', 'この単発の予定を削除しますか？', () => {
+                    state.events = state.events.filter(ev => ev.id !== id);
+                    saveData();
+                    closeModal();
+                    renderAll();
+                    showToast('単発の予定を削除しました');
+                });
+            } else {
+                openConfirm('ルーティンの削除', 'このルーティンを削除しますか？これまでの週間履歴からも非表示になります。', () => {
+                    state.routines = state.routines.filter(r => r.id !== id);
+                    saveData();
+                    closeModal();
+                    renderAll();
+                    showToast('ルーティンを削除しました');
+                });
+            }
+        }
+
+        function renderModalDayToggles() {
+            const container = document.getElementById('modalDayToggles');
+            container.innerHTML = WEEKDAYS.map((day, idx) => {
+                const active = state.modalDays.includes(idx);
+                return `
+                    <button type="button" data-idx="${idx}" class="modal-day-btn min-h-[44px] rounded-xl text-xs font-extrabold transition-all active:scale-95 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'}">
+                        ${day}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.modal-day-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const i = Number(btn.dataset.idx);
+                    if (state.modalDays.includes(i)) {
+                        state.modalDays = state.modalDays.filter(d => d !== i);
+                    } else {
+                        state.modalDays.push(i);
+                    }
+                    document.getElementById('daysErrorMsg').classList.add('hidden');
+                    renderModalDayToggles();
+                });
+            });
+        }
+
+        function renderColorPicker() {
+            const container = document.getElementById('colorPicker');
+            const selected = document.getElementById('inputColor').value;
+            container.innerHTML = Object.values(COLORS).map(c => {
+                const isSel = selected === c.id;
+                return `
+                    <button type="button" data-color="${c.id}" class="color-btn w-10 h-10 rounded-full ${c.dot} transition-all flex items-center justify-center ${isSel ? `ring-2 ring-offset-2 dark:ring-offset-zinc-900 ${c.ring} scale-105` : 'opacity-80 hover:opacity-100'}" aria-label="${c.label}">
+                        ${isSel ? '<svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('inputColor').value = btn.dataset.color;
+                    renderColorPicker();
+                });
+            });
+        }
+
+        /**
+         * 確認ダイアログ・トースト
+         */
+        function openConfirm(title, message, onOk) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            state.confirmCallback = onOk;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            state.confirmCallback = null;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
