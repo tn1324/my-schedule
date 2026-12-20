@@ -330,6 +330,7 @@
     <script>
         const THEME_KEY = 'my_routine_theme_v1';
         const STORAGE_KEY = 'my_routine_data_v2';
+        const CURRENT_VERSION = 2;
         const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
         const TIME_SLOTS = [
             { id: 'morning', label: '朝', icon: '🌅' },
@@ -425,31 +426,71 @@
             ];
         }
 
+        function createDefaultState() {
+            return {
+                version: CURRENT_VERSION,
+                routines: getStarterRoutines(),
+                events: getStarterEvents(),
+                completions: {}
+            };
+        }
+
+        // 古いバージョンの保存データを壊さずに最新形式へ変換
+        function migrateState(parsed) {
+            const migrated = {
+                version: CURRENT_VERSION,
+                routines: Array.isArray(parsed.routines) ? parsed.routines : [],
+                events: Array.isArray(parsed.events) ? parsed.events : [],
+                completions: (parsed.completions && typeof parsed.completions === 'object') ? parsed.completions : {}
+            };
+
+            // 例: v1データに type や note が無い場合は補完
+            migrated.routines = migrated.routines.map(r => ({
+                ...r,
+                type: r.type || (r.monthDay ? 'monthly' : 'weekly'),
+                slot: r.slot || 'anytime',
+                color: r.color || 'indigo',
+                note: typeof r.note === 'string' ? r.note : ''
+            }));
+            migrated.events = migrated.events.map(ev => ({
+                ...ev,
+                type: 'event',
+                slot: ev.slot || 'anytime',
+                color: ev.color || 'amber',
+                note: typeof ev.note === 'string' ? ev.note : ''
+            }));
+
+            return migrated;
+        }
+
         function loadData() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
+                if (!raw) {
+                    state.data = createDefaultState();
+                    saveData();
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                if ((parsed.version ?? 1) < CURRENT_VERSION) {
+                    state.data = migrateState(parsed); // 古い形式を壊さず変換
+                    saveData();
+                } else {
                     state.data = {
+                        version: CURRENT_VERSION,
                         routines: Array.isArray(parsed.routines) ? parsed.routines : [],
                         events: Array.isArray(parsed.events) ? parsed.events : [],
                         completions: parsed.completions || {}
                     };
-                } else {
-                    state.data = {
-                        routines: getStarterRoutines(),
-                        events: getStarterEvents(),
-                        completions: {}
-                    };
-                    saveData();
                 }
             } catch (e) {
-                state.data = { routines: getStarterRoutines(), events: getStarterEvents(), completions: {} };
+                state.data = createDefaultState();
             }
         }
 
         function saveData() {
             try {
+                state.data.version = CURRENT_VERSION;
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
             } catch (e) {
                 showToast('保存に失敗しました');
